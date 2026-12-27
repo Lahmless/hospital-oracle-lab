@@ -110,6 +110,8 @@ BEGIN
   v2 := done_visit(p1);
   SELECT COUNT(*) INTO n FROM visit_order WHERE visit_id = v2 AND item_code = 'C002';
   check_that('FR-05', '같은 과를 다시 방문하면 재진 진찰료가 들어간다', n = 1);
+  v2 := pkg_visit.reserve(p1, new_slot); pkg_visit.cancel(v2);
+  expect_error('FR-05', '취소한 방문에는 처방을 거부한다', -20002, 'x := pkg_order.add_item(' || v2 || ', ''T001'');');
   ROLLBACK;
 
   ------------------------------------------------ 진료비

@@ -7,10 +7,12 @@ if [ "${1:-}" != "DELETE-HOSP" ]; then
   echo "가상 데이터를 포함해 HOSP의 모든 자료를 지웁니다. 계속하려면 인자로 DELETE-HOSP를 적으세요." >&2
   exit 1
 fi
+sqlplus -s -L / as sysdba @/work/db/ops/audit_drop.sql
 sqlplus -s -L / as sysdba <<'SQL'
 WHENEVER SQLERROR EXIT FAILURE
-SET FEEDBACK OFF SERVEROUTPUT ON
+SET FEEDBACK OFF
 ALTER SESSION SET CONTAINER = FREEPDB1;
+SET SERVEROUTPUT ON
 BEGIN
   FOR s IN (SELECT sid, serial# FROM v$session WHERE username IN ('HOSP','HOSP_APP','HOSP_READ')) LOOP
     EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.serial# || ''' IMMEDIATE';
