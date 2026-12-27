@@ -1,6 +1,6 @@
 # hospital-oracle-lab
 
-> 병원 외래의 예약부터 일마감까지를 Oracle SQL과 PL/SQL로 처리하는 데이터베이스
+> 병원 외래의 예약부터 일마감까지 Oracle SQL과 PL/SQL로 처리하는 DB
 
 <p align="center">
   <img src="https://img.shields.io/badge/Oracle_26ai_Free-F80000?style=flat-square" alt="Oracle 26ai Free">
@@ -21,7 +21,7 @@
   <tr><td>접속 30개가 남은 5자리를 동시에 예약</td><td>5건만 저장. 잠그지 않은 비교 버전은 30건이 들어감</td></tr>
   <tr><td>업무 규칙 59건, 권한 7건, 동시 처리 7건</td><td>모두 통과. 코드를 일부러 망가뜨린 11곳도 시험이 모두 잡음</td></tr>
   <tr><td>방문 101만 건에서 한 환자의 최근 방문 조회</td><td>20.0ms → 0.1ms, 읽은 블록 7,774개 → 12개</td></tr>
-  <tr><td>방문 27,055건 목록에서 행마다 부르던 함수를 조인으로 변경</td><td>212.4ms → 14.4ms, 읽은 블록 54,358개 → 254개</td></tr>
+  <tr><td>방문 27,055건 목록에서 행마다 부르던 함수를 변경</td><td>212.4ms → 14.4ms, 읽은 블록 54,358개 → 254개</td></tr>
   <tr><td>완전히 지운 수납 테이블과 사라진 데이터 파일 복구</td><td>각각 약 2분. 되돌린 환자·수납·청구 전체 행이 원래와 같음</td></tr>
 </table>
 
