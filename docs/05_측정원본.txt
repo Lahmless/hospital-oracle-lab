@@ -1,0 +1,399 @@
+| 번호 | 상태 | 시간(ms) | 읽은 블록 | 결과 행 |
+| --- | --- | --- | --- | --- |
+| T1 | 전 | 20.0 | 7,774 | 9 |
+| T2 | 전 | 18.0 | 7,077 | 1 |
+| T3 | 전 | 1.6 | 195 | 50 |
+| T4 | 전 | 226.2 | 21,855 | 8 |
+| T5 | 전 | 5.8 | 876 | 1 |
+| T6 | 전 | 212.4 | 54,358 | 27,055 |
+| T1 | 후 | 0.1 | 12 | 9 |
+| T2 | 후 | 0.1 | 5 | 1 |
+| T3 | 후 | 0.2 | 11 | 50 |
+| T4 | 후 | 138.2 | 14,973 | 8 |
+| T4 | 집계표 | 0.2 | 4 | 8 |
+| T5 | 후 | 0.4 | 9 | 1 |
+| T6 | 후 | 14.4 | 254 | 27,055 |
+
+### T1 전
+SQL_ID  5cqjm7kgtwjbd, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T1전 */ visit_id, visit_date,
+dept_code, status FROM visit WHERE patient_id = 6 ORDER BY visit_date
+DESC, visit_id DESC FETCH FIRST 10 ROWS ONLY
+
+Plan hash value: 2120482537
+
+------------------------------------------------------------------------------------------------------------
+| Id  | Operation                | Name  | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |
+------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT         |       |      1 |        |       |       |      9 |00:00:00.02 |    7774 |
+|*  1 |  COUNT STOPKEY           |       |      1 |        |       |       |      9 |00:00:00.02 |    7774 |
+|   2 |   PARTITION RANGE ALL    |       |      1 |     10 |1048575|     1 |      9 |00:00:00.02 |    7774 |
+|   3 |    VIEW                  |       |     38 |     10 |       |       |      9 |00:00:00.02 |    7774 |
+|*  4 |     SORT ORDER BY STOPKEY|       |     38 |     10 |       |       |      9 |00:00:00.02 |    7774 |
+|*  5 |      TABLE ACCESS FULL   | VISIT |     38 |     10 |1048575|     1 |      9 |00:00:00.02 |    7774 |
+------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter(ROWNUM<=10)
+   4 - filter(ROWNUM<=10)
+   5 - filter("PATIENT_ID"=6)
+
+### T2 전
+SQL_ID  789mcftkpbk69, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T2전 */ SUM(amount) FROM payment
+WHERE bill_id = 913560 AND orig_payment_id = 899957
+
+Plan hash value: 4002494471
+
+----------------------------------------------------------------------------------------------------------
+| Id  | Operation            | Name    | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |
+----------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT     |         |      1 |        |       |       |      1 |00:00:00.02 |    7077 |
+|   1 |  SORT AGGREGATE      |         |      1 |      1 |       |       |      1 |00:00:00.02 |    7077 |
+|   2 |   PARTITION RANGE ALL|         |      1 |      1 |     1 |1048575|      1 |00:00:00.02 |    7077 |
+|*  3 |    TABLE ACCESS FULL | PAYMENT |     37 |      1 |     1 |1048575|      1 |00:00:00.02 |    7077 |
+----------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - filter(("BILL_ID"=913560 AND "ORIG_PAYMENT_ID"=899957))
+
+### T3 전
+SQL_ID  1sua352cm3625, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T3전 */ bill_id, bill_date,
+patient_amt - paid_amt unpaid FROM bill WHERE patient_amt - paid_amt >
+0 ORDER BY bill_date FETCH FIRST 50 ROWS ONLY
+
+Plan hash value: 1255126505
+
+-----------------------------------------------------------------------------------------------------------
+| Id  | Operation                | Name | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |
+-----------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT         |      |      1 |        |       |       |     50 |00:00:00.01 |     195 |
+|*  1 |  COUNT STOPKEY           |      |      1 |        |       |       |     50 |00:00:00.01 |     195 |
+|   2 |   PARTITION RANGE ALL    |      |      1 |    461K|     1 |1048575|     50 |00:00:00.01 |     195 |
+|   3 |    VIEW                  |      |      2 |    461K|       |       |     50 |00:00:00.01 |     195 |
+|*  4 |     SORT ORDER BY STOPKEY|      |      2 |    461K|       |       |     50 |00:00:00.01 |     195 |
+|*  5 |      TABLE ACCESS FULL   | BILL |      2 |    461K|     1 |1048575|    944 |00:00:00.01 |     195 |
+-----------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter(ROWNUM<=50)
+   4 - filter(ROWNUM<=50)
+   5 - filter(("PATIENT_AMT"-"PAID_AMT">0 AND "PATIENT_AMT">=0 AND "COPAY_AMT"+"INSURER_AMT">=0
+              AND "COPAY_AMT"+"UNCOVERED_AMT">=0))
+
+### T4 전
+SQL_ID  7z54gxd4vfctj, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T4전 */ v.dept_code,
+SUM(DECODE(p.pay_type, 'P', p.amount, -p.amount)) net FROM payment p
+JOIN bill b ON b.bill_id = p.bill_id JOIN visit v ON v.visit_id =
+b.visit_id WHERE TO_CHAR(p.pay_date, 'YYYY-MM') = '2026-11' GROUP BY
+v.dept_code
+
+Plan hash value: 2601600338
+
+---------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation              | Name    | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+---------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT       |         |      1 |        |       |       |      8 |00:00:00.50 |   21855 |       |       |          |
+|   1 |  HASH GROUP BY         |         |      1 |      8 |       |       |      8 |00:00:00.50 |   21855 |   948K|   948K|          |
+|*  2 |   HASH JOIN            |         |      1 |   9044 |       |       |  24596 |00:00:00.49 |   21855 |  2612K|  2200K| 1930K (0)|
+|*  3 |    HASH JOIN           |         |      1 |   9044 |       |       |  24596 |00:00:00.34 |   14081 |  2612K|  2200K| 1912K (0)|
+|   4 |     PARTITION RANGE ALL|         |      1 |   9044 |     1 |1048575|  24596 |00:00:00.14 |    7077 |       |       |          |
+|*  5 |      TABLE ACCESS FULL | PAYMENT |     37 |   9044 |     1 |1048575|  24596 |00:00:00.14 |    7077 |       |       |          |
+|   6 |     PARTITION RANGE ALL|         |      1 |    913K|     1 |1048575|    913K|00:00:00.26 |    7004 |       |       |          |
+|*  7 |      TABLE ACCESS FULL | BILL    |     37 |    913K|     1 |1048575|    913K|00:00:00.20 |    7004 |       |       |          |
+|   8 |    PARTITION RANGE ALL |         |      1 |   1012K|     1 |1048575|   1012K|00:00:00.15 |    7774 |       |       |          |
+|   9 |     TABLE ACCESS FULL  | VISIT   |     38 |   1012K|     1 |1048575|   1012K|00:00:00.08 |    7774 |       |       |          |
+---------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("V"."VISIT_ID"="B"."VISIT_ID")
+   3 - access("B"."BILL_ID"="P"."BILL_ID")
+   5 - filter(TO_CHAR(INTERNAL_FUNCTION("P"."PAY_DATE"),'YYYY-MM')='2026-11')
+   7 - filter(("PATIENT_AMT">=0 AND "COPAY_AMT"+"INSURER_AMT">=0 AND "COPAY_AMT"+"UNCOVERED_AMT">=0))
+
+Note
+-----
+   - this is an adaptive plan
+
+### T5 전
+SQL_ID  4bq6rk7n03j66, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T5전 */ patient_id, patient_name
+FROM patient WHERE patient_no = 6
+
+Plan hash value: 2753118029
+
+---------------------------------------------------------------------------------------
+| Id  | Operation         | Name    | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+---------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT  |         |      1 |        |      1 |00:00:00.01 |     870 |
+|*  1 |  TABLE ACCESS FULL| PATIENT |      1 |      1 |      1 |00:00:00.01 |     870 |
+---------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter(TO_NUMBER("PATIENT_NO")=6)
+
+### T6 전
+SQL_ID  c2k2djtjw6f82, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T6전 */ visit_id,
+demo_dept_name(dept_code) dept_name FROM visit WHERE visit_date >= DATE
+'2026-11-01' AND visit_date < DATE '2026-12-01'
+
+Plan hash value: 3979142018
+
+----------------------------------------------------------------------------------------------------------
+| Id  | Operation              | Name  | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |
+----------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT       |       |      1 |        |       |       |  27055 |00:00:00.02 |     248 |
+|   1 |  PARTITION RANGE SINGLE|       |      1 |  27055 |    36 |    36 |  27055 |00:00:00.02 |     248 |
+|*  2 |   TABLE ACCESS FULL    | VISIT |      1 |  27055 |    36 |    36 |  27055 |00:00:00.01 |     248 |
+----------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter((TRUNC(INTERNAL_FUNCTION("VISIT_DATE"))>=TO_DATE(' 2026-11-01 00:00:00',
+              'syyyy-mm-dd hh24:mi:ss') AND TRUNC(INTERNAL_FUNCTION("VISIT_DATE"))<TO_DATE(' 2026-12-01
+              00:00:00', 'syyyy-mm-dd hh24:mi:ss')))
+
+### T1 후
+SQL_ID  g7k90y736tkg3, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T1후 */ visit_id, visit_date,
+dept_code, status FROM visit WHERE patient_id = 6 ORDER BY visit_date
+DESC, visit_id DESC FETCH FIRST 10 ROWS ONLY
+
+Plan hash value: 218412203
+
+-----------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                            | Name             | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |
+-----------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |                  |      1 |        |       |       |      9 |00:00:00.01 |      12 |
+|*  1 |  COUNT STOPKEY                       |                  |      1 |        |       |       |      9 |00:00:00.01 |      12 |
+|   2 |   VIEW                               |                  |      1 |     10 |       |       |      9 |00:00:00.01 |      12 |
+|   3 |    TABLE ACCESS BY GLOBAL INDEX ROWID| VISIT            |      1 |     10 | ROWID | ROWID |      9 |00:00:00.01 |      12 |
+|*  4 |     INDEX RANGE SCAN DESCENDING      | IX_VISIT_PATIENT |      1 |     10 |       |       |      9 |00:00:00.01 |       3 |
+-----------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter(ROWNUM<=10)
+   4 - access("PATIENT_ID"=6)
+
+### T2 후
+SQL_ID  4w826qnpu8ysm, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T2후 */ SUM(amount) FROM payment
+WHERE bill_id = 913560 AND orig_payment_id = 899957
+
+Plan hash value: 287852182
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                                   | Name            | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |
+-----------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                            |                 |      1 |        |       |       |      1 |00:00:00.01 |       5 |
+|   1 |  SORT AGGREGATE                             |                 |      1 |      1 |       |       |      1 |00:00:00.01 |       5 |
+|*  2 |   TABLE ACCESS BY GLOBAL INDEX ROWID BATCHED| PAYMENT         |      1 |      1 | ROWID | ROWID |      1 |00:00:00.01 |       5 |
+|*  3 |    INDEX RANGE SCAN                         | IX_PAYMENT_BILL |      1 |      1 |       |       |      2 |00:00:00.01 |       3 |
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("ORIG_PAYMENT_ID"=899957)
+   3 - access("BILL_ID"=913560)
+
+### T3 후
+SQL_ID  6rd1mxqu7raky, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T3후 */ bill_id, bill_date,
+patient_amt - paid_amt unpaid FROM bill WHERE CASE WHEN patient_amt >
+paid_amt THEN bill_date END IS NOT NULL ORDER BY CASE WHEN patient_amt
+> paid_amt THEN bill_date END FETCH FIRST 50 ROWS ONLY
+
+Plan hash value: 513574237
+
+---------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                            | Name           | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |
+---------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |                |      1 |        |       |       |     50 |00:00:00.01 |      11 |
+|*  1 |  COUNT STOPKEY                       |                |      1 |        |       |       |     50 |00:00:00.01 |      11 |
+|   2 |   VIEW                               |                |      1 |     50 |       |       |     50 |00:00:00.01 |      11 |
+|*  3 |    TABLE ACCESS BY GLOBAL INDEX ROWID| BILL           |      1 |  33430 | ROWID | ROWID |     50 |00:00:00.01 |      11 |
+|*  4 |     INDEX FULL SCAN                  | IX_BILL_UNPAID |      1 |     48 |       |       |     50 |00:00:00.01 |       2 |
+---------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter(ROWNUM<=50)
+   3 - filter(("PATIENT_AMT">=0 AND "COPAY_AMT"+"INSURER_AMT">=0 AND "COPAY_AMT"+"UNCOVERED_AMT">=0))
+   4 - filter("BILL"."SYS_NC00011$" IS NOT NULL)
+
+Note
+-----
+   - dynamic statistics used: dynamic sampling (level=AUTO (SYSTEM))
+
+### T4 후
+SQL_ID  f2gg1z6s7auj7, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T4후 */ v.dept_code,
+SUM(DECODE(p.pay_type, 'P', p.amount, -p.amount)) net FROM payment p
+JOIN bill b ON b.bill_id = p.bill_id JOIN visit v ON v.visit_id =
+b.visit_id WHERE p.pay_date >= DATE '2026-11-01' AND p.pay_date < DATE
+'2026-12-01' GROUP BY v.dept_code
+
+Plan hash value: 487364414
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                   | Name      | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+----------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT            |           |      1 |        |       |       |      8 |00:00:00.20 |   14973 |       |       |          |
+|   1 |  HASH GROUP BY              |           |      1 |      8 |       |       |      8 |00:00:00.20 |   14973 |  1116K|  1116K|          |
+|*  2 |   HASH JOIN                 |           |      1 |  24596 |       |       |  24484 |00:00:00.19 |   14973 |  2694K|  2395K| 3335K (0)|
+|   3 |    VIEW                     | VW_GBC_10 |      1 |  24596 |       |       |  24484 |00:00:00.09 |    7199 |       |       |          |
+|   4 |     HASH GROUP BY           |           |      1 |  24596 |       |       |  24484 |00:00:00.09 |    7199 |  2539K|  1563K| 3106K (0)|
+|*  5 |      HASH JOIN              |           |      1 |  24596 |       |       |  24596 |00:00:00.09 |    7199 |  2759K|  2324K| 2199K (0)|
+|   6 |       PARTITION RANGE SINGLE|           |      1 |  24596 |    36 |    36 |  24596 |00:00:00.01 |     195 |       |       |          |
+|*  7 |        TABLE ACCESS FULL    | PAYMENT   |      1 |  24596 |    36 |    36 |  24596 |00:00:00.01 |     195 |       |       |          |
+|   8 |       PARTITION RANGE ALL   |           |      1 |    913K|     1 |1048575|    913K|00:00:00.06 |    7004 |       |       |          |
+|*  9 |        TABLE ACCESS FULL    | BILL      |     37 |    913K|     1 |1048575|    913K|00:00:00.06 |    7004 |       |       |          |
+|  10 |    PARTITION RANGE ALL      |           |      1 |   1012K|     1 |1048575|   1012K|00:00:00.14 |    7774 |       |       |          |
+|  11 |     TABLE ACCESS FULL       | VISIT     |     38 |   1012K|     1 |1048575|   1012K|00:00:00.07 |    7774 |       |       |          |
+----------------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("V"."VISIT_ID"="ITEM_1")
+   5 - access("B"."BILL_ID"="P"."BILL_ID")
+   7 - filter((TRUNC(INTERNAL_FUNCTION("PAY_DATE"))>=TO_DATE(' 2026-11-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss') AND
+              TRUNC(INTERNAL_FUNCTION("PAY_DATE"))<TO_DATE(' 2026-12-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss')))
+   9 - filter(("PATIENT_AMT">=0 AND "COPAY_AMT"+"INSURER_AMT">=0 AND "COPAY_AMT"+"UNCOVERED_AMT">=0))
+
+Note
+-----
+   - this is an adaptive plan
+
+### T4 집계표
+SQL_ID  9a8xkd5r1cy8d, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T4집계표 */ dept_code, SUM(pay_amt
+- refund_amt) net FROM daily_close_dept WHERE close_date >= DATE
+'2026-11-01' AND close_date < DATE '2026-12-01' GROUP BY dept_code
+
+Plan hash value: 3825446510
+
+----------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                            | Name                | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+----------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |                     |      1 |        |      8 |00:00:00.01 |       4 |
+|   1 |  HASH GROUP BY                       |                     |      1 |      8 |      8 |00:00:00.01 |       4 |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| DAILY_CLOSE_DEPT    |      1 |    180 |    168 |00:00:00.01 |       4 |
+|*  3 |    INDEX RANGE SCAN                  | PK_DAILY_CLOSE_DEPT |      1 |    180 |    168 |00:00:00.01 |       3 |
+----------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("CLOSE_DATE">=TO_DATE(' 2026-11-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss') AND
+              "CLOSE_DATE"<TO_DATE(' 2026-12-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss'))
+
+### T5 후
+SQL_ID  29cu7t4xw36d2, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T5후 */ patient_id, patient_name
+FROM patient WHERE patient_no = '00000006'
+
+Plan hash value: 3146452864
+
+-------------------------------------------------------------------------------------------------------
+| Id  | Operation                   | Name          | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+-------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT            |               |      1 |        |      1 |00:00:00.01 |       3 |
+|   1 |  TABLE ACCESS BY INDEX ROWID| PATIENT       |      1 |      1 |      1 |00:00:00.01 |       3 |
+|*  2 |   INDEX UNIQUE SCAN         | UK_PATIENT_NO |      1 |      1 |      1 |00:00:00.01 |       2 |
+-------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("PATIENT_NO"='00000006')
+
+### T6 후
+SQL_ID  7f3qvn55hxdvz, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* T6후 */ v.visit_id, d.dept_name
+FROM visit v JOIN dept d ON d.dept_code = v.dept_code WHERE
+v.visit_date >= DATE '2026-11-01' AND v.visit_date < DATE '2026-12-01'
+
+Plan hash value: 1621113183
+
+--------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation               | Name  | Starts | E-Rows | Pstart| Pstop | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+--------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT        |       |      1 |        |       |       |  27055 |00:00:00.01 |     254 |       |       |          |
+|*  1 |  HASH JOIN              |       |      1 |  27055 |       |       |  27055 |00:00:00.01 |     254 |  1610K|  1610K| 1326K (0)|
+|   2 |   TABLE ACCESS FULL     | DEPT  |      1 |      8 |       |       |      8 |00:00:00.01 |       6 |       |       |          |
+|   3 |   PARTITION RANGE SINGLE|       |      1 |  27055 |    36 |    36 |  27055 |00:00:00.01 |     248 |       |       |          |
+|*  4 |    TABLE ACCESS FULL    | VISIT |      1 |  27055 |    36 |    36 |  27055 |00:00:00.01 |     248 |       |       |          |
+--------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - access("D"."DEPT_CODE"="V"."DEPT_CODE")
+   4 - filter((TRUNC(INTERNAL_FUNCTION("VISIT_DATE"))>=TO_DATE(' 2026-11-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss') AND
+              TRUNC(INTERNAL_FUNCTION("VISIT_DATE"))<TO_DATE(' 2026-12-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss')))
+
+| 수납 2,000건 | 시간(ms) | 리두(KB) |
+| --- | --- | --- |
+| 미수 인덱스 있음 | 274 | 3,090 |
+| 미수 인덱스 없음 | 250 | 2,636 |
+
+마감일 2026-01-23, 수납 1229건
+| 방식 | 시간(ms) | 순수납액 |
+| --- | --- | --- |
+| 한 행씩 합산(저장 제외) | 20.7 | 23,070,283 |
+| 마감 패키지 전체(합산과 저장) | 2.9 | 23,070,283 |
+
+SEGMENT                          MB
+------------------------ ----------
+BILL_ITEM                        77
+VISIT                            73
+BILL                             72
+VISIT_ORDER                      72
+PAYMENT                          72
+PK_VISIT_ORDER                   61
+IX_VISIT_PATIENT                 49
+PK_BILL_ITEM                     43
+IX_PAYMENT_BILL                  34
+UK_VISIT_ACTIVE                  23
+UK_SLOT_TIME                     22
+PK_VISIT                         20
+UK_BILL_VISIT                    18
+PK_PAYMENT                       18
+PK_BILL                          18
+CLINIC_SLOT                      16
+PK_CLINIC_SLOT                    8
+PATIENT                           7
+UK_PATIENT_NO                     3
+PK_PATIENT                        2

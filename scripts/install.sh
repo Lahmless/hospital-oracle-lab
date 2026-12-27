@@ -27,7 +27,8 @@ SELECT 'HOSP_EXISTS' FROM dba_users WHERE username='HOSP';" | grep -q '^HOSP_EXI
   exit 1
 fi
 
-echo "[1] 계정과 역할";    sqlplus -s -L / as sysdba @00_admin.sql "$HOSP_PWD" "$HOSP_APP_PWD" "$HOSP_READ_PWD"
+echo "[1] 계정과 역할"
+sqlplus -s -L / as sysdba @00_admin.sql "$HOSP_PWD" "$HOSP_APP_PWD" "$HOSP_READ_PWD"
 echo "[2] 테이블";         hosp 01_tables.sql
 echo "[3] 인덱스";         hosp 02_indexes.sql
 echo "[4] 열 설명";        hosp 03_comments.sql
@@ -36,4 +37,5 @@ echo "[6] 패키지와 트리거"
 compile packages/pkg_common.sql packages/pkg_patient.sql packages/pkg_visit.sql packages/pkg_order.sql packages/pkg_bill.sql packages/pkg_close.sql 05_triggers.sql
 echo "[7] 뷰와 권한";      hosp 06_views_grants.sql
 echo "[8] 야간 마감 작업"; hosp 07_jobs.sql
+echo "[9] 조회용 인덱스";   hosp 08_query_indexes.sql
 echo "설치를 마쳤습니다."

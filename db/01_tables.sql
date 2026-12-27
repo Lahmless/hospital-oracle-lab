@@ -73,6 +73,7 @@ CREATE TABLE clinic_slot (
   CONSTRAINT ck_slot_booked CHECK (booked_cnt BETWEEN 0 AND capacity)
 );
 
+-- 파티션은 처음에 8MB씩 잡힌다. 한 달 데이터가 그보다 작으면 빈 블록까지 읽게 되므로 1MB로 줄인다
 CREATE TABLE visit (
   visit_id    NUMBER(12) DEFAULT seq_visit.NEXTVAL NOT NULL,
   visit_date  DATE        NOT NULL,
@@ -85,6 +86,7 @@ CREATE TABLE visit (
   CONSTRAINT pk_visit PRIMARY KEY (visit_id) USING INDEX TABLESPACE hosp_idx,
   CONSTRAINT ck_visit_date CHECK (visit_date = TRUNC(visit_date))
 )
+STORAGE (INITIAL 1M)
 PARTITION BY RANGE (visit_date) INTERVAL (NUMTOYMINTERVAL(1,'MONTH'))
 ( PARTITION p_before_2024 VALUES LESS THAN (DATE '2024-01-01') );
 
@@ -97,6 +99,7 @@ CREATE TABLE visit_order (
   CONSTRAINT pk_visit_order PRIMARY KEY (visit_id, line_no) USING INDEX TABLESPACE hosp_idx,
   CONSTRAINT fk_order_visit FOREIGN KEY (visit_id) REFERENCES visit
 )
+STORAGE (INITIAL 1M)
 PARTITION BY REFERENCE (fk_order_visit);
 
 ---------------------------------------------------------------- 청구와 수납
@@ -118,6 +121,7 @@ CREATE TABLE bill (
   CONSTRAINT ck_bill_sign CHECK (covered_amt >= 0 AND uncovered_amt >= 0 AND copay_amt >= 0 AND insurer_amt >= 0),
   CONSTRAINT ck_bill_paid CHECK (paid_amt BETWEEN 0 AND patient_amt)
 )
+STORAGE (INITIAL 1M)
 PARTITION BY RANGE (bill_date) INTERVAL (NUMTOYMINTERVAL(1,'MONTH'))
 ( PARTITION p_before_2024 VALUES LESS THAN (DATE '2024-01-01') );
 
@@ -133,6 +137,7 @@ CREATE TABLE bill_item (
   CONSTRAINT fk_billitem_bill FOREIGN KEY (bill_id) REFERENCES bill,
   CONSTRAINT ck_billitem_amt CHECK (amount = qty * unit_price)
 )
+STORAGE (INITIAL 1M)
 PARTITION BY REFERENCE (fk_billitem_bill);
 
 -- 돈의 기록은 고치지 않고 쌓는다. 환불은 원래 수납을 가리키는 새 행이다
@@ -151,6 +156,7 @@ CREATE TABLE payment (
   CONSTRAINT ck_payment_date CHECK (pay_date = TRUNC(pay_date)),
   CONSTRAINT ck_payment_orig CHECK ((pay_type = 'P' AND orig_payment_id IS NULL) OR (pay_type = 'R' AND orig_payment_id IS NOT NULL))
 )
+STORAGE (INITIAL 1M)
 PARTITION BY RANGE (pay_date) INTERVAL (NUMTOYMINTERVAL(1,'MONTH'))
 ( PARTITION p_before_2024 VALUES LESS THAN (DATE '2024-01-01') );
 
