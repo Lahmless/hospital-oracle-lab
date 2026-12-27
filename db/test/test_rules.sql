@@ -180,10 +180,10 @@ BEGIN
   ROLLBACK;
 
   ------------------------------------------------ 이력
-  p1 := new_patient; pkg_patient.change_phone(p1, '010-1111-2222');
+  p1 := new_patient; pkg_patient.change_phone(p1, '010-0000-1111');
   SELECT MAX(old_value || '>' || new_value || '>' || changed_by), COUNT(*) INTO t, n FROM change_log WHERE table_name = 'PATIENT' AND row_key = p1;
-  check_that('FR-14', '전화번호를 바꾸면 전후 값과 바꾼 사람이 남는다', n = 1 AND t = '010-0000-0000>010-1111-2222>tester', t);
-  pkg_patient.change_phone(p1, '010-1111-2222');
+  check_that('FR-14', '전화번호를 바꾸면 전후 값과 바꾼 사람이 남는다', n = 1 AND t = '010-0000-0000>010-0000-1111>tester', t);
+  pkg_patient.change_phone(p1, '010-0000-1111');
   SELECT COUNT(*) INTO n FROM change_log WHERE row_key = p1 AND table_name = 'PATIENT';
   check_that('FR-14', '같은 값으로 바꾸면 이력을 남기지 않는다', n = 1);
   pkg_patient.change_phone(p1, NULL);
